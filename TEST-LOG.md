@@ -283,3 +283,15 @@ Dropdown, validation, save and role checks re-run: all pass.
 - the Overview drill-down, the Board, quick search, Arabic and dark mode.
 
 The request it creates is deleted at the end, so the demo data is unchanged.
+
+## 17. Keep-alive fixed, 2 Dec 2026
+
+Supabase warned that the project would be paused for inactivity, although the daily keep-alive had passed every day since 26 Nov. Cause: it pinged the auth settings endpoint, which never reaches the database, and Supabase counts database activity.
+
+Fix (migrations `20261202000010`–`11`):
+
+- A one-row `keepalive` table, locked to users: the public key gets 401 on both reading and writing it.
+- A function, `rpc_keepalive()`, that updates the row's timestamp.
+- The GitHub Action now calls that function twice a day, with retries, so every run is a real database write.
+
+Tested with the public key exactly as the Action calls it: 200 with a fresh timestamp each time, and the row's counter went up.

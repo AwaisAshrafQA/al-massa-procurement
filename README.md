@@ -100,7 +100,8 @@ React 18 + TypeScript + Vite + Tailwind, with Supabase (Postgres, Auth, Realtime
 ```
 supabase/migrations/   001 schema · 002 security (RLS, privileges) · 003 workflow functions ·
                        004 backdating support · 005 realtime and site map · 006 blank-text rules ·
-                       007 input limits · 008 whole-number units · 009 past dates for back-entry
+                       007 input limits · 008 whole-number units · 009 past dates for back-entry ·
+                       010–011 keep-alive heartbeat
 scripts/seed.ts        demo users and master data, plus scripts/scenarios.ts: ~95 backdated history
                        requests and 11 current ones (npm run seed / npm run reset)
 scripts/coverage.ts    prints which data types and workflow paths exist in the database
@@ -153,7 +154,7 @@ Browser checks use the dev server by default; set `DEMO_URL=https://al-massa-pro
 
 Import the GitHub repo in Vercel (framework: Vite). Add only the two **public** variables, `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. `vercel.json` makes page links work and sets the security headers.
 
-Optional: the GitHub Action `keepalive.yml` pings Supabase daily so a free project does not pause after a week without use; it needs the repo secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
+The GitHub Action `keepalive.yml` writes a small heartbeat row in the database twice a day (`rpc_keepalive`), so the free Supabase project never reaches 7 days without database activity and is not paused. It needs the repo secrets `SUPABASE_URL` and `SUPABASE_ANON_KEY` (public values).
 
 ## 5-minute demo script
 

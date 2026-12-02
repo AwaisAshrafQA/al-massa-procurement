@@ -1,21 +1,31 @@
-# Keeps the free Supabase project from pausing after 7 days without activity.
+# Keeps the free Supabase project from pausing after 7 days without database activity.
+# Calls rpc_keepalive(), which writes one heartbeat row (migration 20261202000010), so each
+# run is real Postgres activity. (A ping to the auth settings endpoint does not count.)
 # Needs repository secrets SUPABASE_URL and SUPABASE_ANON_KEY (public values only).
 name: Supabase keep-alive
 
 on:
   schedule:
-    - cron: "17 5 * * *" # daily, 09:17 Gulf Standard Time
+    - cron: "17 5 * * *"  # daily, 09:17 Gulf Standard Time
+    - cron: "47 17 * * *" # and 21:47, so one delayed or skipped run never leaves a long gap
   workflow_dispatch:
 
 jobs:
   ping:
     runs-on: ubuntu-latest
     steps:
-      - name: Light read from Supabase
+      - name: Write a heartbeat row in the database
         env:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
         run: |
-          status=$(curl -s -o /dev/null -w "%{http_code}" "$SUPABASE_URL/auth/v1/settings" -H "apikey: $SUPABASE_ANON_KEY")
-          echo "Supabase responded $status"
-          test "$status" = "200"
+          for attempt in 1 2 3; do
+            body=$(curl -s -w "\n%{http_code}" -X POST "$SUPABASE_URL/rest/v1/rpc/rpc_keepalive" \
+              -H "apikey: $SUPABASE_ANON_KEY" -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+              -H "Content-Type: application/json" -d '{}')
+            status=$(echo "$body" | tail -n1)
+            echo "Attempt $attempt: Supabase responded $status, heartbeat $(echo "$body" | head -n1)"
+            [ "$status" = "200" ] && exit 0
+            sleep 20
+          done
+          exit 1
